@@ -1,0 +1,91 @@
+networks:
+  iot-network:
+    driver: bridge
+
+services:
+  # ======================== EMQX Broker ========================
+  emqx:
+    image: emqx:latest
+    container_name: emqx
+    restart: no
+    networks:
+      - iot-network
+    ports:
+      - "1883:1883"      # MQTT
+      - "18083:18083"    # Dashboard
+    environment:
+      - EMQX_DASHBOARD__DEFAULT_PASSWORD=Iot@2026
+      - EMQX_ALLOW_ANONYMOUS=true
+    healthcheck:
+      test: ["CMD", "emqx", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ======================== InfluxDB 时序库 ========================
+  influxdb:
+    image: influxdb:2.7
+    container_name: influxdb
+    restart: no
+    networks:
+      - iot-network
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=Iot@2026
+      - DOCKER_INFLUXDB_INIT_ORG=iot-org
+      - DOCKER_INFLUXDB_INIT_BUCKET=iot-bucket
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=my-token
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ======================== MySQL 元数据库 ========================
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: no
+    networks:
+      - iot-network
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: Iot@2026
+      MYSQL_DATABASE: iot_db
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ======================== Grafana 可视化 ========================
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: no
+    networks:
+      - iot-network
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=Iot@2026
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+
+volumes:
+  influxdb-data:
+  mysql-data:
+  grafana-data:

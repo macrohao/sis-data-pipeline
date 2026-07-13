@@ -1,0 +1,24 @@
+# ===== Python 运行产物 =====
+__pycache__/
+*.pyc
+*.pyo
+
+# ===== 虚拟环境 =====
+.venv/
+venv/
+env/
+
+# ===== 脚本运行日志和 PID 文件（*.log 覆盖 simulator/publisher/consumer/_tmp_*.log 等）=====
+*.log
+*.pid
+
+# ===== IDE / 编辑器配置（个人化，不进仓库）=====
+.vscode/
+.idea/
+*.swp
+*~
+
+# ===== 操作系统 =====
+.DS_Store
+Thumbs.db
+desktop.ini
